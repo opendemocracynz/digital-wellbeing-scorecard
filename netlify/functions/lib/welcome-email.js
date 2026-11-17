@@ -95,7 +95,7 @@ function buildWelcomeEmail({ totalScore, archetypeLevel, pillarScores, email, re
         <p style="font-size: 12px; color:#94a3b8; margin: 0 0 8px;">One-time purchase, not a subscription. 14-day refund if it isn't useful.</p>
 
         <p style="font-size: 14px; color:#cbd5e1; margin-top: 24px;">Good luck!<br>Rakesh Pinao</p>
-        <p style="font-size: 12px; color:#94a3b8; line-height: 1.6;">Rakesh is the creator of DigitalWellbeingScore.app and a previous digital Zombie Clickslave. In our next email, find out about his journey toward greater digital agency and improved personal wellbeing.</p>
+        <p style="font-size: 12px; color:#94a3b8; line-height: 1.6;">I'm the creator of DigitalWellbeingScore.app, and a former digital Zombie Clickslave. In a few days I'll tell you how I got out of it.</p>
     </td></tr>
 
     <tr><td style="padding: 24px 20px 0; text-align:center;">
@@ -136,6 +136,8 @@ Get your 7-day plan: ${reportUrl}
 
 Good luck!
 Rakesh Pinao
+
+I'm the creator of DigitalWellbeingScore.app, and a former digital Zombie Clickslave. In a few days I'll tell you how I got out of it.
 
 Digital Wellbeing Score - digitalwellbeingscore.app
 You received this email because you completed the Digital Wellbeing Score.
