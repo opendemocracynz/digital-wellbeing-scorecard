@@ -1,12 +1,12 @@
 // scripts/preview-emails.js
 //
 // Renders every lifecycle email to static files so they can be opened in a browser:
-//   node scripts/preview-emails.js
+//   node scripts/preview-emails.js [--real-photos]   (real photos load from the live site)
 // Output goes to email-preview/ (git-ignored). Open email-preview/index.html.
 // Sample data only; nothing is sent and no environment variables are needed.
 
 // Show labelled photo placeholders so the layout can be judged before the real images exist.
-process.env.PREVIEW_PHOTOS = '1';
+if (!process.argv.includes('--real-photos')) process.env.PREVIEW_PHOTOS = '1';
 
 const fs = require('fs');
 const path = require('path');
