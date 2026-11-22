@@ -13,10 +13,7 @@ const { schedule } = require('@netlify/functions');
 const { supabaseAdmin } = require('./lib/report-storage');
 const { buildDripEmail } = require('./lib/drip-email');
 const { pillarScoresFromResearch } = require('./lib/pillars');
-
-const MAILERSEND_API_KEY = process.env.MAILERSEND_API_KEY;
-const FROM_EMAIL = 'hello@digitalwellbeingscore.app';
-const FROM_NAME = 'Digital Wellbeing Score';
+const { sendMail } = require('./lib/mailersend');
 
 const STAGES = [3, 10, 30, 90];
 const FINAL_STAGE = 90;
@@ -41,25 +38,9 @@ async function sendDripEmail(lead, stage) {
     const pillarScores = await getPillarScores(lead);
     const { subject, html, text } = buildDripEmail({ stage, lead, pillarScores });
 
-    const response = await fetch('https://api.mailersend.com/v1/email', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${MAILERSEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-            from: { email: FROM_EMAIL, name: FROM_NAME },
-            to: [{ email: lead.email }],
-            subject,
-            html,
-            text,
-        }),
-    });
-
-    if (!response.ok) {
-        const errorBody = await response.text();
-        throw new Error(`MailerSend send failed (${response.status}): ${errorBody}`);
-    }
+    // Throws unless MailerSend really queued it (see lib/mailersend.js), so a held or failed send
+    // never advances the lead's stage and is retried on the next daily run.
+    await sendMail({ to: lead.email, subject, html, text });
 }
 
 function determineTargetStage(lead, daysSince) {

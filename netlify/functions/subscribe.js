@@ -2,13 +2,10 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const { buildWelcomeEmail } = require('./lib/welcome-email');
+const { sendMail } = require('./lib/mailersend');
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
-
-const MAILERSEND_API_KEY = process.env.MAILERSEND_API_KEY;
-const FROM_EMAIL = 'hello@digitalwellbeingscore.app';
-const FROM_NAME = 'Digital Wellbeing Score';
 
 // The token is a bearer secret for this lead (unsubscribe / retake links), so it is read here
 // with the service role and goes only into the email sent to that address. Never add it to
@@ -31,25 +28,7 @@ async function sendWelcomeEmail({ email, totalScore, archetypeLevel, pillarScore
     const retakeToken = await getRetakeToken(email);
     const { subject, html, text } = buildWelcomeEmail({ totalScore, archetypeLevel, pillarScores, email, retakeToken });
 
-    const response = await fetch('https://api.mailersend.com/v1/email', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${MAILERSEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-            from: { email: FROM_EMAIL, name: FROM_NAME },
-            to: [{ email }],
-            subject,
-            html,
-            text,
-        }),
-    });
-
-    if (!response.ok) {
-        const errorBody = await response.text();
-        throw new Error(`MailerSend send failed (${response.status}): ${errorBody}`);
-    }
+    await sendMail({ to: email, subject, html, text });
 }
 
 exports.handler = async function(event, context) {

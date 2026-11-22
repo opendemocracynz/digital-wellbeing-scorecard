@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { buildPurchaseEmail } = require('./lib/purchase-email');
+const { sendMail } = require('./lib/mailersend');
 
 const supabaseUrl = process.env.SUPABASE_URL;
 // Service-role key: mark_report_purchased is not executable by the public anon key
@@ -31,33 +32,10 @@ function getLeadEmail(session) {
 
 const PURCHASE_EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded'];
 
-const FROM_EMAIL = 'hello@digitalwellbeingscore.app';
-const FROM_NAME = 'Digital Wellbeing Score';
-
 async function sendPurchaseEmail({ email, level, sessionId }) {
     const { subject, html, text } = buildPurchaseEmail({ level, sessionId });
 
-    const response = await fetch('https://api.mailersend.com/v1/email', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.MAILERSEND_API_KEY}`,
-        },
-        body: JSON.stringify({
-            from: { email: FROM_EMAIL, name: FROM_NAME },
-            to: [{ email }],
-            subject,
-            html,
-            text,
-        }),
-    });
-
-    if (!response.ok) {
-        const errorBody = await response.text();
-        throw new Error(`MailerSend send failed (${response.status}): ${errorBody}`);
-    }
-
-    return response.headers?.get?.('x-message-id') || null;
+    return sendMail({ to: email, subject, html, text });
 }
 
 const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
