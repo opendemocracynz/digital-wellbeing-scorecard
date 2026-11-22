@@ -11,6 +11,8 @@ const quizState = {
 };
 
 let autoAdvanceTimer = null;
+// True once the visitor presses Begin/Resume. quiz_abandoned only counts people who started.
+let quizStarted = false;
 const questionText = document.getElementById('question-text');
 const questionCategory = document.getElementById('question-category');
 const optionsContainer = document.getElementById('options-container');
@@ -247,6 +249,7 @@ function createSplashScreen() {
     resultContainer.classList.add('hidden');
 
     document.getElementById('start-btn').addEventListener('click', () => {
+        quizStarted = true;
         track('quiz_started', { resumed: hasSavedData, retake: Boolean(retakeContext) });
         splash.classList.add('opacity-0', 'transition-opacity', 'duration-500');
         setTimeout(() => {
@@ -813,6 +816,8 @@ subscribeForm.addEventListener('submit', handleSubscription);
 emailInput.addEventListener('focus', () => track('signup_started', {}, { once: true }));
 
 window.addEventListener('pagehide', () => {
+    // Not started (still on the opening screen), or already finished: not an abandonment.
+    if (!quizStarted) return;
     if (!resultContainer.classList.contains('hidden')) return;
     track('quiz_abandoned', {
         last_question_number: quizState.currentQuestionIndex + 1,
