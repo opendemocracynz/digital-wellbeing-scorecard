@@ -34,5 +34,56 @@
   to = "/how-it-works.html"
   status = 200
 
+# Short links for Facebook posts; 302 so the UTM tags reach the browser and targets can change.
+[[redirects]]
+  from = "/fb1"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-01"
+  status = 302
+
+[[redirects]]
+  from = "/fb2"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-02"
+  status = 302
+
+[[redirects]]
+  from = "/fb3"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-03"
+  status = 302
+
+[[redirects]]
+  from = "/fb4"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-04"
+  status = 302
+
+[[redirects]]
+  from = "/fb5"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-05"
+  status = 302
+
+[[redirects]]
+  from = "/fb6"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-06"
+  status = 302
+
+[[redirects]]
+  from = "/fb7"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-07"
+  status = 302
+
+[[redirects]]
+  from = "/fb8"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-08"
+  status = 302
+
+[[redirects]]
+  from = "/fb9"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-09"
+  status = 302
+
+[[redirects]]
+  from = "/fb10"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic&utm_content=post-10"
+  status = 302
+
 [dev]
   publish = "public"
