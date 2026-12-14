@@ -47,18 +47,19 @@ function verifyStripeSignature(payload, signatureHeader, secret) {
 
     const elements = signatureHeader.split(',').map((part) => part.trim());
     let timestamp;
-    let signature;
+    // Stripe sends one v1 entry per active secret (two while a secret is being rolled), so any may match.
+    const signatures = [];
 
     for (const element of elements) {
         const [key, value] = element.split('=');
         if (key === 't') {
             timestamp = value;
-        } else if (key === 'v1') {
-            signature = value;
+        } else if (key === 'v1' && value) {
+            signatures.push(value);
         }
     }
 
-    if (!timestamp || !signature) {
+    if (!timestamp || signatures.length === 0) {
         return false;
     }
 
@@ -68,11 +69,11 @@ function verifyStripeSignature(payload, signatureHeader, secret) {
 
     const expected = crypto.createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
 
-    try {
-        return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-    } catch (error) {
-        return false;
-    }
+    const expectedBuffer = Buffer.from(expected);
+    return signatures.some((signature) => {
+        const actual = Buffer.from(signature);
+        return actual.length === expectedBuffer.length && crypto.timingSafeEqual(expectedBuffer, actual);
+    });
 }
 
 exports.handler = async function (event) {
