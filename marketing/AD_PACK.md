@@ -12,11 +12,11 @@ countries, so that is round 2. The US and Europe are left out of round 1 (US: mo
 EU: consent norms, see the research file).
 
 ## Before spending anything
-- [ ] Netlify site is back online and the deploy tasks are done (CSP check, live email test, key rotation).
-- [ ] Facebook Page and Meta ad account created (steps below). Do these early: new accounts can be slow to
+- [x] Netlify site is back online and the deploy tasks are done (CSP check, live email test, key rotation).
+- [x] Facebook Page and Meta ad account created (steps below). Do these early: new accounts can be slow to
       approve ads and have low initial spend limits.
-- [ ] Open the live quiz from each ad link on a phone and complete one test run with your own address.
-- [ ] Check Google Analytics sees the UTM source (`meta`) and the events listed under "Measuring it".
+- [x] Open the live quiz from each ad link on a phone and complete one test run with your own address.
+- [x] Check Google Analytics sees the UTM source (`meta`) and the events listed under "Measuring it".
 
 ## Ads
 
@@ -24,8 +24,7 @@ EU: consent norms, see the research file).
 - **Image:** `ad-a-global.png` (round 1). `ad-a-au.png` and `ad-a-uk.png` are built for round 2, when
   country-specific ad sets let each show only to its own market. **Do not run the AU or UK versions in the
   combined round-1 ad set**: a UK viewer would see "Australia banned it".
-- **Primary text:** Some countries are banning social media for under-16s. Fair enough. But what's it doing to
-  the rest of us? 15 questions, 3 minutes, one digital archetype.
+- **Primary text:** Some countries are banning social media for under-16s. Fair enough. But what's it doing to the rest of us? 15 questions, 3 minutes, one digital archetype.
 - **Headline:** What's your Digital Wellbeing Score?
 - **Description:** A 3-minute, 15-question scorecard.
 - **Button:** Learn more
