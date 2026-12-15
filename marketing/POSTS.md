@@ -67,13 +67,13 @@ first. It's free, and it's a tool for reflection, not a diagnosis. digitalwellbe
 **Instagram:** same, "Link in bio.", hashtags.
 **Alt text:** The five archetype robots in a row, from red and tired to purple and calm.
 
-### 5. Which archetype are you? (carousel, `ad-b-card-1..6`) POSTED
+### 5. Which archetype are you? (carousel, `ad-b-card-1..6`) 
 **Facebook:** From Zombie Clickslave to Digital Sovereign: where do you land?
 Swipe to meet all five archetypes, then find yours in 3 minutes. digitalwellbeingscore.app/fb5
 **Instagram:** same, "Link in bio.", hashtags.
 **Alt text (card 1):** "Which digital archetype are you?" with five robot characters.
 
-### 6. Where does your phone sleep? (`post-07-question`) SCHEDULED
+### 6. Where does your phone sleep? (`post-07-question`) POSTED
 **Facebook:** Where does your phone sleep at night? Tell us your letter, A to E. No judgment. We've been the "A" ourselves.
 It's question 2 of 15 in the scorecard. digitalwellbeingscore.app/fb6
 **Instagram:** same, "Link in bio.", hashtags.
