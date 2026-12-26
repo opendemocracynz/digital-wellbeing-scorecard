@@ -1,13 +1,14 @@
 import quizData from './quiz_data.js';
 import uiText from './ui_text.js';
-import { getCampaignCta, track } from './analytics.js';
+import { getCampaignCta, getCampaignHeadline, track } from './analytics.js';
 
 const archetypeDetails = uiText.archetypes;
 
 const quizState = {
     currentQuestionIndex: 0,
     answers: new Array(quizData.length).fill(0), // Initialize with 0s to maintain data alignment
-    researchId: null, 
+    researchId: null,
+    completed: false,
 };
 
 let autoAdvanceTimer = null;
@@ -21,8 +22,6 @@ const prevBtn = document.getElementById('prev-btn');
 const quizContainer = document.getElementById('quiz-container');
 const resultContainer = document.getElementById('result-container');
 const archetypeLevel = document.getElementById('archetype-level');
-const archetypeName = document.getElementById('archetype-name');
-const totalScoreEl = document.getElementById('total-score');
 const subscribeForm = document.getElementById('subscribe-form');
 const emailInput = document.getElementById('email-input');
 const subscribeMessage = document.getElementById('subscribe-message');
@@ -140,8 +139,8 @@ function showProgressMessage(text) {
         banner = document.createElement('div');
         banner.id = 'progress-banner';
         banner.className = 'mb-5 rounded-lg border border-green-500/40 bg-green-900/20 p-4 text-sm text-green-200 text-left';
-        const container = document.getElementById('secondary-ctas');
-        container.insertBefore(banner, container.firstChild);
+        const card = document.getElementById('result-card');
+        card.parentNode.insertBefore(banner, card.nextSibling);
     }
     banner.textContent = text;
 }
@@ -194,7 +193,7 @@ async function initApp() {
     document.body.classList.add('bg-slate-900', 'text-slate-100', 'font-sans', 'antialiased');
     
     // Style Containers
-    const containerClasses = ['bg-slate-800', 'p-8', 'rounded-xl', 'shadow-2xl', 'border', 'border-slate-700', 'max-w-2xl', 'w-full', 'mx-auto', 'mt-10'];
+    const containerClasses = ['bg-slate-800', 'p-4', 'sm:p-8', 'rounded-xl', 'shadow-2xl', 'border', 'border-slate-700', 'max-w-2xl', 'w-full', 'mx-auto', 'mt-2', 'sm:mt-10'];
     quizContainer.classList.add(...containerClasses);
     resultContainer.classList.add(...containerClasses);
 
@@ -204,60 +203,91 @@ async function initApp() {
 
 function createSplashScreen() {
     const hasSavedData = localStorage.getItem(QUIZ_STORAGE_KEY) !== null;
+    // A finished quiz that was never signed up for is still saved. Older saves have no
+    // "completed" flag, but only a finished quiz has a research id.
+    const hasResult = hasSavedData && Boolean(quizState.completed || quizState.researchId)
+        && quizState.answers.some((score) => score !== 0);
+
+    const headline = getCampaignHeadline(uiText.splash.headline, uiText.splash.campaign_headlines);
+    const startLabel = hasResult ? uiText.splash.see_result_button
+        : hasSavedData ? uiText.splash.resume_button
+            : retakeContext ? uiText.splash.retake_button : uiText.splash.assessment_button;
 
     const splash = document.createElement('div');
     splash.id = 'splash-screen';
-    splash.className = 'fixed inset-0 bg-slate-900 flex flex-col items-center justify-center z-50';
+    // Scrolls if it has to (small screens, long retake banner) instead of clipping the top.
+    splash.className = 'fixed inset-0 bg-slate-900 flex flex-col items-center overflow-y-auto z-50';
     splash.innerHTML = `
-        <div class="max-w-md w-full text-center p-6">
-            <div class="mb-8 relative flex justify-center items-center">
-                <div class="w-32 h-32 bg-blue-500 rounded-full opacity-20 animate-pulse absolute"></div>
-                <img src="/images/dws-welcome.png" class="welcome-image object-contain relative z-10" alt="Digital Wellbeing">
+        <div class="max-w-md w-full text-center p-6 my-auto">
+            <p class="text-xs font-bold uppercase tracking-widest text-blue-400 mb-3">${uiText.splash.brand}</p>
+            <div class="mb-4 flex justify-center">
+                <img src="/images/dws-welcome.png" class="welcome-image object-contain" alt="">
             </div>
-            <h1 class="text-4xl font-bold mb-2 text-white tracking-tight">${uiText.splash.title}</h1>
-            <p class="text-slate-400 mb-8 text-lg">${uiText.splash.subtitle}</p>
+            <h1 id="splash-headline" class="${headline.length > 50 ? 'text-2xl' : 'text-3xl'} font-bold mb-3 text-white tracking-tight">${headline}</h1>
+            <p class="text-slate-300 mb-6 text-lg">${uiText.splash.subtitle}</p>
             ${retakeBannerHtml()}
 
-            <div class="grid grid-cols-2 gap-4 mb-8 text-left bg-slate-800 p-4 rounded-lg border border-slate-700">
+            <div id="splash-screen-actions" class="w-full">
+                <button id="start-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-8 rounded-lg transition-colors shadow-lg shadow-blue-900/50 uppercase tracking-widest">
+                    ${startLabel}
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-6 text-left text-sm bg-slate-800 p-4 rounded-lg border border-slate-700">
                 <div class="flex items-center text-slate-300"><span class="mr-2">🧠</span> Psychology</div>
                 <div class="flex items-center text-slate-300"><span class="mr-2">🏠</span> Environment</div>
                 <div class="flex items-center text-slate-300"><span class="mr-2">⚡</span> Agency</div>
                 <div class="flex items-center text-slate-300"><span class="mr-2">⚙️</span> Systems</div>
             </div>
-
-            <div id="splash-screen-actions" class="w-full">
-                <button id="start-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-8 rounded-lg transition-all transform hover:scale-105 shadow-lg shadow-blue-900/50 uppercase tracking-widest animate-pulse">
-                    ${hasSavedData ? uiText.splash.resume_button : (retakeContext ? uiText.splash.retake_button : uiText.splash.assessment_button)}
-                </button>
-            </div>
         </div>
     `;
     document.body.appendChild(splash);
 
-    if (hasSavedData) {
-        const actionsContainer = document.getElementById('splash-screen-actions');
-        const clearBtn = document.createElement('button');
-        clearBtn.id = 'clear-progress-btn';
-        clearBtn.textContent = uiText.splash.clear_progress_button;
-        clearBtn.className = 'w-full mt-4 text-slate-400 hover:text-white text-sm py-2 px-4 rounded-lg transition-colors';
-        clearBtn.onclick = clearStateAndReload;
-        actionsContainer.appendChild(clearBtn);
-    }
-    
     // Hide main containers initially
     quizContainer.classList.add('hidden');
     resultContainer.classList.add('hidden');
 
-    document.getElementById('start-btn').addEventListener('click', () => {
-        quizStarted = true;
-        track('quiz_started', { resumed: hasSavedData, retake: Boolean(retakeContext) });
+    const leaveSplash = (next) => {
         splash.classList.add('opacity-0', 'transition-opacity', 'duration-500');
         setTimeout(() => {
             splash.remove();
+            next();
+        }, 500);
+    };
+    const startQuiz = (resumed) => {
+        quizStarted = true;
+        track('quiz_started', { resumed, retake: Boolean(retakeContext) });
+        leaveSplash(() => {
             quizContainer.classList.remove('hidden');
             renderQuestion();
-        }, 500);
+        });
+    };
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        if (!hasResult) {
+            startQuiz(hasSavedData);
+            return;
+        }
+        leaveSplash(() => {
+            const total = quizState.answers.reduce((acc, score) => acc + score, 0);
+            displayResults(getArchetype(total), total, { saved: true });
+        });
     });
+
+    if (hasSavedData) {
+        const clearBtn = document.createElement('button');
+        clearBtn.id = 'clear-progress-btn';
+        clearBtn.textContent = hasResult ? uiText.splash.retake_again_button : uiText.splash.clear_progress_button;
+        clearBtn.className = 'w-full mt-3 text-slate-400 hover:text-white text-sm py-2 px-4 rounded-lg transition-colors';
+        clearBtn.onclick = hasResult
+            ? () => {
+                localStorage.removeItem(QUIZ_STORAGE_KEY);
+                Object.assign(quizState, { currentQuestionIndex: 0, answers: new Array(quizData.length).fill(0), researchId: null, completed: false });
+                startQuiz(false);
+            }
+            : clearStateAndReload;
+        document.getElementById('splash-screen-actions').appendChild(clearBtn);
+    }
 }
 
 function renderQuestion() {
@@ -272,7 +302,8 @@ function renderQuestion() {
     updateProgressBar();
 
     questionText.textContent = `${question.id}. ${question.question}`;
-    questionText.className = 'text-2xl font-bold mb-6 text-white';
+    // Bottom-aligned in its reserved height, so short questions still sit right above the answers.
+    questionText.className = 'text-xl sm:text-2xl font-bold mb-4 text-white flex items-end';
     
     questionCategory.innerHTML = `<span class="text-2xl mr-2">${icon}</span> ${question.category} Scan`;
     questionCategory.className = 'text-blue-400 text-sm font-bold uppercase tracking-wider mb-2 flex items-center';
@@ -281,10 +312,10 @@ function renderQuestion() {
 
     question.options.forEach((option, optionIndex) => {
         const button = document.createElement('button');
-        // No bottom margin here: the container's space-y-4 already spaces the buttons, and its
+        // No bottom margin here: the container's space-y-3 already spaces the buttons, and its
         // rule cancels a button's own margin on every button except the first, which made the
         // gap after the first answer look bigger than the rest.
-        button.className = 'w-full text-left p-4 border rounded-lg transition-all duration-200 group flex items-start gap-3';
+        button.className = 'w-full text-left p-3 sm:p-4 border rounded-lg transition-all duration-200 group flex items-start gap-3';
         button.classList.add('bg-slate-700', 'border-slate-600', 'text-slate-200', 'hover:bg-slate-600', 'hover:border-blue-400');
 
         const letter = document.createElement('span');
@@ -320,7 +351,10 @@ function renderQuestion() {
     nextBtn.textContent = isLast ? uiText.quiz.finish_button : (hasAnswer ? uiText.quiz.next_button : uiText.quiz.skip_button);
     // Reset click handler to default (clears any countdown overrides)
     nextBtn.onclick = nextQuestion;
-    nextBtn.className = 'bg-blue-600 hover:bg-blue-500 text-white px-8 py-2 rounded-lg font-bold shadow-lg shadow-blue-900/20 transition-colors';
+    // Skip is deliberately quiet: the answers are the main action.
+    nextBtn.className = hasAnswer || isLast
+        ? 'bg-blue-600 hover:bg-blue-500 text-white px-8 py-2 rounded-lg font-bold shadow-lg shadow-blue-900/20 transition-colors'
+        : 'border border-slate-600 text-slate-400 hover:text-white hover:border-slate-400 px-6 py-2 rounded-lg font-medium transition-colors';
 }
 
 // Questions wrap to one or two (on narrow screens, more) lines. Reserve the height of the
@@ -328,7 +362,7 @@ function renderQuestion() {
 function reserveQuestionHeight() {
     const probe = questionText.cloneNode(false);
     probe.removeAttribute('id');
-    probe.style.cssText = `position:absolute; visibility:hidden; pointer-events:none; height:auto; width:${questionText.clientWidth}px`;
+    probe.style.cssText = `display:block; position:absolute; visibility:hidden; pointer-events:none; height:auto; min-height:0; width:${questionText.clientWidth}px`;
     questionText.parentNode.appendChild(probe);
 
     let tallest = 0;
@@ -354,7 +388,7 @@ function updateProgressBar() {
     if (!progressContainer) {
         progressContainer = document.createElement('div');
         progressContainer.id = 'progress-container';
-        progressContainer.className = 'w-full mb-8';
+        progressContainer.className = 'w-full mb-4';
         quizContainer.insertBefore(progressContainer, quizContainer.firstChild);
     }
 
@@ -516,6 +550,8 @@ async function finishQuiz() {
     const totalScore = quizState.answers.reduce((acc, score) => acc + score, 0);
     const archetype = getArchetype(totalScore);
     track('quiz_completed', { total_score: totalScore, archetype_level: archetype.level });
+    quizState.completed = true;
+    saveState();
 
     // Show loading state
     nextBtn.textContent = uiText.quiz.calculating_button;
@@ -545,172 +581,121 @@ async function finishQuiz() {
     }
 }
 
-function displayResults(archetype, totalScore) {
-    track('results_viewed', {
+function displayResults(archetype, totalScore, { saved = false } = {}) {
+    // Re-opening a saved result isn't a new result view, so it's counted separately.
+    track(saved ? 'saved_result_viewed' : 'results_viewed', {
         total_score: totalScore,
         archetype_level: archetype.level,
     }, { once: true });
-    window.scrollTo(0, 0); 
-    console.log('Displaying results:', { archetype, totalScore });
     quizContainer.classList.add('hidden');
     resultContainer.classList.remove('hidden');
-    
-    // 1. Render the Interactive Gauge
-    renderGauge(totalScore, archetype.level);
+    window.scrollTo(0, 0);
 
+    const data = archetypeDetails[archetype.level];
     const weakest = getWeakestPillar(quizState.answers);
 
-    // 2. Inject Persistent "Your Result" Header
-    // This ensures the user always knows their actual score while exploring
-    const gauge = document.getElementById('score-gauge');
-    let userBlock = document.getElementById('user-result-block');
-    if (!userBlock) {
-        userBlock = document.createElement('div');
-        userBlock.id = 'user-result-block';
-        userBlock.className = 'bg-slate-700/50 rounded-lg p-6 mb-8 border border-blue-500/30 animate-fade-in shadow-lg';
-        userBlock.innerHTML = `
-            <div class="flex items-start mb-4">
-                <img src="${archetypeDetails[archetype.level].img}" class="w-20 h-20 rounded-full border-2 border-blue-400 mr-5 object-cover flex-shrink-0 shadow-md">
+    // One card for the archetype and score; the signup box follows directly.
+    document.getElementById('result-card').innerHTML = `
+        <div class="bg-slate-700/50 rounded-lg p-4 mb-4 border border-blue-500/30 shadow-lg">
+            <div class="flex items-center text-left">
+                <img src="${data.img}" alt="" class="w-20 h-20 rounded-full border-2 border-blue-400 mr-4 object-cover flex-shrink-0 bg-slate-800">
                 <div>
-                    <div class="text-xs text-blue-400 uppercase tracking-widest font-bold">${uiText.results.title}</div>
-                    <div class="text-white font-bold text-2xl leading-tight mb-2">${archetype.name}</div>
-                    <p class="text-slate-300 text-sm leading-relaxed">${archetypeDetails[archetype.level].desc}</p>
+                    <div class="${data.color} text-xs font-bold uppercase tracking-widest">Level ${archetype.level}</div>
+                    <div class="text-white font-bold text-2xl leading-tight">${data.name}</div>
                 </div>
             </div>
-            <div class="bg-slate-800/80 rounded p-3 text-center border border-slate-600 mt-2">
+            <div class="bg-slate-800/80 rounded p-2 text-center border border-slate-600 mt-3">
                 <span class="text-slate-400 text-xs uppercase tracking-widest mr-2">${uiText.results.score_label}</span>
                 <span class="text-white font-bold text-xl font-mono">${totalScore} / 75</span>
             </div>
-        `;
-        // Insert above the gauge
-        gauge.parentNode.insertBefore(userBlock, gauge);
-    }
+        </div>
+    `;
 
-    // 3. Render the Main Profile Card (Defaults to user's result)
-    updateProfileCard(archetype.level, totalScore, true, weakest);
-    
+    document.getElementById('result-meaning').innerHTML = `
+        <p class="text-slate-300 text-sm leading-relaxed mb-2">${data.desc}</p>
+        <p class="text-slate-300 text-sm leading-relaxed">Your focus area: <strong class="text-white">${weakest.weakness}</strong>. This is the area where a small, deliberate change may give you the greatest lift.</p>
+    `;
+
+    renderReportOffer(archetype.level);
+
+    document.getElementById('explore-title').textContent = uiText.results.explore_title;
+    renderGauge(totalScore, archetype.level);
+
     const submitBtn = subscribeForm.querySelector('button');
     submitBtn.textContent = uiText.results.claim_badge_button;
     submitBtn.className = "w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-green-900/20 transition-all";
 }
 
-function renderGauge(userScore, userLevel) {
-    const minScore = 15;
-    const maxScore = 75;
-    const userPercent = ((userScore - minScore) / (maxScore - minScore)) * 100;
-
-    // Generate markers for each archetype
-    let markersHTML = '';
-    for (let level = 1; level <= 5; level++) {
-        const data = archetypeDetails[level];
-        const midPoint = (data.range[0] + data.range[1]) / 2;
-        const percent = ((midPoint - minScore) / (maxScore - minScore)) * 100;
-        const isUserLevel = level === userLevel;
-        const borderClass = isUserLevel ? 'border-white ring-2 ring-blue-400 scale-125 z-10' : 'border-slate-600 opacity-70 hover:opacity-100 hover:scale-110';
-
-        markersHTML += `
-            <div class="absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 cursor-pointer transition-all duration-300 group"
-                 style="left: ${percent}%"
-                 onclick="window.updateProfileView(${level})">
-                <img src="${data.img}" class="w-8 h-8 rounded-full border-2 ${borderClass} bg-slate-800 object-cover shadow-lg">
-            </div>
-        `;
-    }
-
-    // Inject Gauge Visualization
-    const gaugeHTML = `
-        <div class="mb-10 pt-6 relative select-none">
-            <div class="relative h-3 bg-slate-700 rounded-full w-full shadow-inner">
-                <div class="absolute top-0 left-0 h-full bg-gradient-to-r from-red-900 via-yellow-900 to-blue-900 rounded-full opacity-60 w-full"></div>
-                ${markersHTML}
-                <div class="absolute top-1/2 w-1 h-8 bg-white border-2 border-slate-900 -mt-4 transform -translate-x-1/2 transition-all duration-1000 z-20 shadow-[0_0_10px_rgba(255,255,255,0.5)]" style="left: ${userPercent}%"></div>
-            </div>
-            <div class="text-center mt-4 font-mono text-xs text-slate-500">${uiText.results.score_label.toUpperCase()}: <span class="text-white font-bold text-lg">${userScore}</span> / 75</div>
-        </div>
-    `;
-    
-    const header = resultContainer.querySelector('h2') || resultContainer.firstElementChild;
-    const existingGauge = document.getElementById('score-gauge');
-    if(existingGauge) existingGauge.remove();
-    const gaugeContainer = document.createElement('div');
-    gaugeContainer.id = 'score-gauge';
-    gaugeContainer.innerHTML = gaugeHTML;
-    resultContainer.insertBefore(gaugeContainer, header.nextSibling);
-}
-
-// Expose function to window so HTML onclick can find it
-window.updateProfileView = function(level) {
-    // We pass null for score to indicate this is just a view update, not the user's actual result
-    updateProfileCard(level, null, false);
-};
-
-function updateProfileCard(level, userScore, isUserResult, focusArea = null) {
-    const data = archetypeDetails[level];
-    
-    // Calculate position for the call-out arrow
-    const minScore = 15;
-    const maxScore = 75;
-    const midPoint = (data.range[0] + data.range[1]) / 2;
-    const percent = ((midPoint - minScore) / (maxScore - minScore)) * 100;
-
-    // If exploring, show a small "Viewing" label
-    const label = isUserResult ? "" : `<div class="text-xs text-slate-500 uppercase tracking-widest mb-2">${uiText.results.viewing_profile_label}</div>`;
-    
-    // Update the container style to be a "Call-out Box"
-    archetypeLevel.className = 'relative bg-slate-800 p-6 rounded-lg border border-slate-600 shadow-xl mt-4 transition-all duration-300';
-    
-    // Inject content including the arrow
-    archetypeLevel.innerHTML = `
-        <!-- Arrow pointing up to gauge -->
-        <div class="absolute -top-2 w-4 h-4 bg-slate-800 border-t border-l border-slate-600 transform rotate-45 transition-all duration-300"
-             style="left: calc(${percent}% - 8px);"></div>
-             
-        <div class="flex flex-col items-center animate-fade-in">
-            ${label}
-            <img src="${data.img}" class="w-24 h-24 rounded-full border-4 border-slate-700 shadow-2xl mb-3 bg-slate-800 object-cover">
-            <span class="${data.color} text-sm font-bold tracking-widest uppercase mb-1">LEVEL ${level}</span>
-            <h3 class="text-2xl font-bold text-white mb-2 ${data.color}">${data.name}</h3>
-            <p class="text-slate-300 text-base leading-relaxed">${isUserResult && focusArea ? `Your focus area: <strong class="text-white">${focusArea.weakness}</strong>. This is the area where a small, deliberate change may give you the greatest lift.` : data.desc}</p>
-        </div>
-    `;
-    
-    // Hide the old separate elements since we merged them into the box
-    archetypeName.classList.add('hidden');
-    totalScoreEl.classList.add('hidden');
-    
-    // Add "Get Full Report" Button (Payment Placeholder)
-    const secondaryCtas = document.getElementById('secondary-ctas');
-    if (secondaryCtas && !document.getElementById('payment-btn')) {
-        const pitch = document.createElement('div');
-        pitch.id = 'report-pitch';
-        pitch.className = 'text-left mb-5';
-        pitch.innerHTML = `
+// Shown with the results, signup or not: checkout doesn't need an email from us.
+function renderReportOffer(level) {
+    const offer = document.getElementById('secondary-ctas');
+    offer.innerHTML = `
+        <div class="text-left">
             <h3 class="text-lg font-bold text-white mb-2">${uiText.results.report_pitch_title}</h3>
             <p class="text-slate-300 text-sm mb-2">${uiText.results.report_pitch_intro}</p>
             <ul class="list-disc pl-5 space-y-1 text-sm text-slate-300">
                 ${uiText.results.report_pitch_points.map((point) => `<li>${point}</li>`).join('')}
             </ul>
+        </div>
+        <a id="payment-btn" href="payment.html?level=${level}" class="block w-full text-center bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-4 rounded-lg shadow-lg mt-5 transition-colors uppercase tracking-widest border border-yellow-400">${uiText.results.unlock_report_button}</a>
+        <p class="text-center text-xs text-slate-400 mt-2">${uiText.results.report_one_time_note}</p>
+    `;
+    offer.querySelector('#payment-btn').addEventListener('click', () => track('report_cta_clicked', { archetype_level: level }));
+}
+
+// The five archetypes on a scale, for exploring. The visitor's own result is already in the card
+// above, so this shows another profile only when one is tapped.
+function renderGauge(userScore, userLevel) {
+    const minScore = 15;
+    const maxScore = 75;
+    const percentFor = (score) => Math.min(100, Math.max(0, ((score - minScore) / (maxScore - minScore)) * 100));
+
+    let markersHTML = '';
+    for (let level = 1; level <= 5; level++) {
+        const data = archetypeDetails[level];
+        const percent = percentFor((data.range[0] + data.range[1]) / 2);
+        const borderClass = level === userLevel ? 'border-white ring-2 ring-blue-400 scale-125 z-10' : 'border-slate-600 opacity-70 hover:opacity-100';
+        markersHTML += `
+            <button type="button" data-level="${level}" aria-label="${data.name}" class="absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 p-1"
+                 style="left: ${percent}%">
+                <img src="${data.img}" alt="" class="w-8 h-8 rounded-full border-2 ${borderClass} bg-slate-800 object-cover shadow-lg">
+            </button>
         `;
-        secondaryCtas.appendChild(pitch);
-
-        const btn = document.createElement('a');
-        btn.id = 'payment-btn';
-        // No email in the URL: payment.html reads the saved lead email itself, at the moment
-        // checkout starts, so it is always the one from this visit's signup.
-        btn.href = `payment.html?level=${level}`;
-        btn.className = 'block w-full text-center bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-6 rounded-lg shadow-lg mt-6 transition-all transform hover:scale-105 uppercase tracking-widest border border-yellow-400';
-        btn.innerHTML = uiText.results.unlock_report_button;
-        btn.addEventListener('click', () => track('report_cta_clicked', { archetype_level: level }));
-        secondaryCtas.appendChild(btn);
-
-        const note = document.createElement('p');
-        note.className = 'text-center text-xs text-slate-400 mt-2';
-        note.textContent = uiText.results.report_one_time_note;
-        secondaryCtas.appendChild(note);
     }
 
-    // If viewing a different level, show a "Back to my result" hint? 
-    // For MVP, we just let them explore.
+    const gauge = document.getElementById('score-gauge');
+    gauge.innerHTML = `
+        <div class="mt-6 mb-4 mx-4 relative select-none">
+            <div class="relative h-3 bg-slate-700 rounded-full w-full shadow-inner">
+                <div class="absolute top-0 left-0 h-full bg-gradient-to-r from-red-900 via-yellow-900 to-blue-900 rounded-full opacity-60 w-full"></div>
+                ${markersHTML}
+                <div class="absolute top-1/2 w-1 h-8 bg-white border-2 border-slate-900 -mt-4 transform -translate-x-1/2 z-20 pointer-events-none" style="left: ${percentFor(userScore)}%"></div>
+            </div>
+        </div>
+    `;
+    archetypeLevel.classList.add('hidden');
+
+    gauge.querySelectorAll('button[data-level]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const level = Number(button.dataset.level);
+            if (level === userLevel) archetypeLevel.classList.add('hidden');
+            else showProfile(level);
+        });
+    });
+}
+
+function showProfile(level) {
+    const data = archetypeDetails[level];
+    archetypeLevel.className = 'bg-slate-800 p-5 rounded-lg border border-slate-600 shadow-xl mt-4';
+    archetypeLevel.innerHTML = `
+        <div class="flex flex-col items-center">
+            <div class="text-xs text-slate-500 uppercase tracking-widest mb-2">${uiText.results.viewing_profile_label}</div>
+            <img src="${data.img}" alt="" class="w-20 h-20 rounded-full border-4 border-slate-700 mb-3 object-cover">
+            <span class="${data.color} text-sm font-bold tracking-widest uppercase mb-1">Level ${level}</span>
+            <h3 class="text-xl font-bold mb-2 ${data.color}">${data.name}</h3>
+            <p class="text-slate-300 text-sm leading-relaxed">${data.desc}</p>
+        </div>
+    `;
 }
 
 async function handleSubscription(event) {
@@ -786,9 +771,8 @@ async function submitSignup(email, { auto = false } = {}) {
             // Clear the saved quiz state
             localStorage.removeItem(QUIZ_STORAGE_KEY);
 
-            // Hide primary CTA and show secondary CTAs
+            // The signup box has done its job; the report offer stays where it is.
             document.getElementById('primary-cta').classList.add('hidden');
-            document.getElementById('secondary-ctas').classList.remove('hidden');
 
         } else {
             track('signup_failed', { status_code: response.status });
@@ -813,7 +797,13 @@ async function submitSignup(email, { auto = false } = {}) {
 // nextBtn listener is now handled dynamically in renderQuestion/startAutoAdvance
 prevBtn.addEventListener('click', prevQuestion);
 subscribeForm.addEventListener('submit', handleSubscription);
-emailInput.addEventListener('focus', () => track('signup_started', {}, { once: true }));
+// signup_started once fired for far more people than ever saw results. Count it only for a real
+// focus on a visible box, and record anything else separately so the source can be found.
+emailInput.addEventListener('focus', (event) => {
+    const resultsShown = !resultContainer.classList.contains('hidden');
+    if (event.isTrusted && resultsShown) track('signup_started', {}, { once: true });
+    else track('email_focus_unexpected', { trusted: event.isTrusted, results_shown: resultsShown }, { once: true });
+});
 
 window.addEventListener('pagehide', () => {
     // Not started (still on the opening screen), or already finished: not an abandonment.

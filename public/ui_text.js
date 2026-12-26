@@ -1,7 +1,14 @@
 const uiText = {
     "splash": {
         "title": "Digital Wellbeing<br><span class='text-blue-400'>Score</span>",
-        "subtitle": "Initialize system scan. Analyze your relationship with technology.",
+        "headline": "Which digital archetype are you?",
+        "campaign_headlines": {
+            "ban": "Is social media your main concern for your digital wellbeing? Take the test and find out."
+        },
+        "subtitle": "A free 3-minute scorecard: 15 questions.",
+        "brand": "Digital Wellbeing Score",
+        "see_result_button": "See my result",
+        "retake_again_button": "Retake the quiz",
         "assessment_button": "Begin Assessment",
         "resume_button": "Resume Assessment",
         "retake_button": "Begin Retake",
@@ -27,7 +34,8 @@ const uiText = {
         "campaign_cta_details": "See what your score means and get a practical plan to improve your digital wellbeing, with a reminder to retest later.",
         "email_placeholder": "Enter your email",
         "subscribe_button": "Subscribe",
-        "claim_badge_button": "Claim Archetype Badge",
+        "claim_badge_button": "Email me my plan",
+        "explore_title": "Explore the five archetypes",
         "unsubscribe_info": "Unsubscribe at any time",
         "report_pitch_title": "Your full report",
         "report_pitch_intro": "Get a report on your archetype that helps you:",

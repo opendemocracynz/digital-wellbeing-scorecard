@@ -19,28 +19,32 @@
     <meta name="twitter:card" content="summary_large_image">
     <!-- Replace with the GA4 Web stream ID when the property is created. -->
     <script>window.DWS_GA_MEASUREMENT_ID = 'G-LMD38J3VLS';</script>
+    <!-- Meta Pixel ID from Events Manager. While empty, no pixel, cookie or consent banner. -->
+    <script>window.DWS_META_PIXEL_ID = '';</script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="styles.css">
     <style>
+        /* Also defined here so hidden sections stay hidden if the Tailwind script is slow or blocked. */
+        .hidden { display: none; }
         .welcome-image {
-            width: 16rem;
-            height: 16rem;
+            width: 8rem;
+            height: 8rem;
         }
     </style>
 </head>
 <body class="">
 
-    <div id="quiz-container" class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
+    <div id="quiz-container" class="hidden bg-white rounded-lg shadow-md w-full max-w-md">
         <div id="quiz-header">
-            <h2 id="question-text" class="text-2xl font-bold mb-4"></h2>
-            <p id="question-category" class="text-sm text-gray-500 mb-6"></p>
+            <p id="question-category" class="text-sm text-gray-500 mb-2"></p>
+            <h2 id="question-text" class="text-xl font-bold mb-4"></h2>
         </div>
         
-        <div id="options-container" class="space-y-4">
+        <div id="options-container" class="space-y-3">
             <!-- Options will be dynamically inserted here -->
         </div>
 
-        <div id="navigation-buttons" class="flex justify-between mt-8">
+        <div id="navigation-buttons" class="flex justify-between mt-4">
             <button id="prev-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-l">
             </button>
             <button id="next-btn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-r">
@@ -48,28 +52,33 @@
         </div>
     </div>
 
-    <div id="result-container" class="hidden bg-white p-8 rounded-lg shadow-md w-full max-w-md text-center">
+    <div id="result-container" class="hidden bg-white rounded-lg shadow-md w-full max-w-md text-center">
         <h2 class="text-2xl font-bold mb-4"></h2>
-        <div id="archetype-level" class="text-4xl font-bold mb-2"></div>
-        <p id="archetype-name" class="text-xl text-gray-700 mb-6"></p>
-        <p id="total-score" class="text-lg"></p>
+        <div id="result-card"></div>
 
-        <div id="next-steps" class="mt-8">
-            <div id="primary-cta" class="bg-slate-700/50 p-6 rounded-lg border border-slate-600">
+        <div id="next-steps">
+            <div id="primary-cta" class="bg-slate-700/50 p-5 rounded-lg border border-slate-600 mb-5">
                 <p class="text-slate-300"></p>
                 <p class="text-grey-600"></p>
                 <div>
-                    <form id="subscribe-form" class="flex mt-2">
-                        <input type="email" id="email-input" placeholder="" class="w-full px-4 py-2 border rounded-l-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800" required>
-                        <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-r-md"></button>
+                    <form id="subscribe-form" class="flex flex-col gap-2 mt-3">
+                        <input type="email" id="email-input" placeholder="" autocomplete="email" class="w-full px-4 py-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800" required>
+                        <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md"></button>
                     </form>
                     <p class="text-slate-300 text-xs mt-1"><i></i></p>
                 </div>
                 <p id="subscribe-message" class="text-sm mt-2"></p>
             </div>
-            <div id="secondary-ctas" class="hidden bg-slate-700/50 p-6 rounded-lg border border-slate-600">
-                <!-- Share and Purchase buttons will be injected here -->
+            <div id="result-meaning" class="text-left mb-5"></div>
+            <div id="secondary-ctas" class="bg-slate-700/50 p-5 rounded-lg border border-slate-600">
+                <!-- Report pitch and purchase button are injected here -->
             </div>
+        </div>
+
+        <div id="explore" class="mt-8">
+            <h3 id="explore-title" class="text-sm font-bold uppercase tracking-widest text-slate-400"></h3>
+            <div id="score-gauge"></div>
+            <div id="archetype-level" class="hidden"></div>
         </div>
     </div>
 
