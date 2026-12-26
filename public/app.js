@@ -128,6 +128,7 @@ function retakeBannerHtml() {
 function maybeAutoSaveRetake() {
     if (!retakeContext || !retakeContext.email) return;
     document.getElementById('primary-cta').classList.add('hidden');
+    renderResultMenu();
     submitSignup(retakeContext.email, { auto: true });
 }
 
@@ -608,22 +609,54 @@ function displayResults(archetype, totalScore, { saved = false } = {}) {
                 <span class="text-slate-400 text-xs uppercase tracking-widest mr-2">${uiText.results.score_label}</span>
                 <span class="text-white font-bold text-xl font-mono">${totalScore} / 75</span>
             </div>
+            <div class="text-left mt-3">
+                <p class="text-slate-300 text-sm leading-relaxed mb-2">${data.desc}</p>
+                <p class="text-slate-300 text-sm leading-relaxed">Your focus area: <strong class="text-white">${weakest.weakness}</strong>. This is the area where a small, deliberate change may give you the greatest lift.</p>
+            </div>
         </div>
-    `;
-
-    document.getElementById('result-meaning').innerHTML = `
-        <p class="text-slate-300 text-sm leading-relaxed mb-2">${data.desc}</p>
-        <p class="text-slate-300 text-sm leading-relaxed">Your focus area: <strong class="text-white">${weakest.weakness}</strong>. This is the area where a small, deliberate change may give you the greatest lift.</p>
     `;
 
     renderReportOffer(archetype.level);
 
     document.getElementById('explore-title').textContent = uiText.results.explore_title;
     renderGauge(totalScore, archetype.level);
+    renderResultMenu();
 
     const submitBtn = subscribeForm.querySelector('button');
     submitBtn.textContent = uiText.results.claim_badge_button;
     submitBtn.className = "w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg shadow-green-900/20 transition-all";
+}
+
+function renderResultMenu() {
+    const sections = [
+        ['primary-cta', uiText.results.menu_signup],
+        ['secondary-ctas', uiText.results.menu_report],
+        ['explore', uiText.results.menu_explore],
+    ];
+    const menu = document.getElementById('result-menu');
+    menu.replaceChildren();
+    sections.forEach(([id, label]) => {
+        const target = document.getElementById(id);
+        // The signup box goes away once they've signed up, and so does its menu entry.
+        if (target.classList.contains('hidden')) return;
+        if (menu.childElementCount) {
+            const divider = document.createElement('span');
+            divider.className = 'text-slate-600';
+            divider.setAttribute('aria-hidden', 'true');
+            divider.textContent = '|';
+            menu.appendChild(divider);
+        }
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.dataset.section = id;
+        item.className = 'py-2 uppercase font-bold hover:text-white';
+        item.textContent = label;
+        item.addEventListener('click', () => {
+            track('results_menu_clicked', { section: id });
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        menu.appendChild(item);
+    });
 }
 
 // Shown with the results, signup or not: checkout doesn't need an email from us.
@@ -708,6 +741,7 @@ async function handleSubscription(event) {
 function revealFormAfterFailedAutoSave(auto, email) {
     if (!auto) return;
     document.getElementById('primary-cta').classList.remove('hidden');
+    renderResultMenu();
     emailInput.value = email;
 }
 
@@ -773,6 +807,7 @@ async function submitSignup(email, { auto = false } = {}) {
 
             // The signup box has done its job; the report offer stays where it is.
             document.getElementById('primary-cta').classList.add('hidden');
+            renderResultMenu();
 
         } else {
             track('signup_failed', { status_code: response.status });
