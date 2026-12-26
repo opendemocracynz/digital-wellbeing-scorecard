@@ -36,6 +36,8 @@ const uiText = {
         "subscribe_button": "Subscribe",
         "claim_badge_button": "Email me my plan",
         "explore_title": "Explore all archetypes",
+        "explore_hint": "Click on each profile for more info",
+        "your_profile_label": "Your archetype",
         "menu_signup": "Email me more",
         "menu_report": "Full report",
         "menu_explore": "Explore all archetypes",

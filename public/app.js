@@ -597,7 +597,7 @@ function displayResults(archetype, totalScore, { saved = false } = {}) {
 
     // One card for the archetype and score; the signup box follows directly.
     document.getElementById('result-card').innerHTML = `
-        <div class="bg-slate-700/50 rounded-lg p-4 mb-4 border border-blue-500/30 shadow-lg">
+        <div class="bg-blue-900/40 rounded-xl p-4 mb-4 border-4 border-blue-500 shadow-lg shadow-blue-900/40">
             <div class="flex items-center text-left">
                 <img src="${data.img}" alt="" class="w-20 h-20 rounded-full border-2 border-blue-400 mr-4 object-cover flex-shrink-0 bg-slate-800">
                 <div>
@@ -619,6 +619,7 @@ function displayResults(archetype, totalScore, { saved = false } = {}) {
     renderReportOffer(archetype.level);
 
     document.getElementById('explore-title').textContent = uiText.results.explore_title;
+    document.getElementById('explore-hint').textContent = uiText.results.explore_hint;
     renderGauge(totalScore, archetype.level);
     renderResultMenu();
 
@@ -676,8 +677,8 @@ function renderReportOffer(level) {
     offer.querySelector('#payment-btn').addEventListener('click', () => track('report_cta_clicked', { archetype_level: level }));
 }
 
-// The five archetypes on a scale, for exploring. The visitor's own result is already in the card
-// above, so this shows another profile only when one is tapped.
+// The five archetypes on a scale, for exploring. The visitor's own is selected to start with, so
+// it is clear what tapping the others will show.
 function renderGauge(userScore, userLevel) {
     const minScore = 15;
     const maxScore = 75;
@@ -687,11 +688,10 @@ function renderGauge(userScore, userLevel) {
     for (let level = 1; level <= 5; level++) {
         const data = archetypeDetails[level];
         const percent = percentFor((data.range[0] + data.range[1]) / 2);
-        const borderClass = level === userLevel ? 'border-white ring-2 ring-blue-400 scale-125 z-10' : 'border-slate-600 opacity-70 hover:opacity-100';
         markersHTML += `
             <button type="button" data-level="${level}" aria-label="${data.name}" class="absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 p-1"
                  style="left: ${percent}%">
-                <img src="${data.img}" alt="" class="w-8 h-8 rounded-full border-2 ${borderClass} bg-slate-800 object-cover shadow-lg">
+                <img src="${data.img}" alt="" class="w-8 h-8 rounded-full border-2 bg-slate-800 object-cover shadow-lg transition-all">
             </button>
         `;
     }
@@ -706,23 +706,31 @@ function renderGauge(userScore, userLevel) {
             </div>
         </div>
     `;
-    archetypeLevel.classList.add('hidden');
 
-    gauge.querySelectorAll('button[data-level]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const level = Number(button.dataset.level);
-            if (level === userLevel) archetypeLevel.classList.add('hidden');
-            else showProfile(level);
+    const buttons = gauge.querySelectorAll('button[data-level]');
+    const select = (level) => {
+        buttons.forEach((button) => {
+            const selected = Number(button.dataset.level) === level;
+            button.setAttribute('aria-pressed', String(selected));
+            button.classList.toggle('z-10', selected);
+            const image = button.querySelector('img');
+            ['border-white', 'ring-2', 'ring-blue-400', 'scale-125'].forEach((name) => image.classList.toggle(name, selected));
+            ['border-slate-600', 'opacity-70'].forEach((name) => image.classList.toggle(name, !selected));
         });
+        showProfile(level, level === userLevel);
+    };
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => select(Number(button.dataset.level)));
     });
+    select(userLevel);
 }
 
-function showProfile(level) {
+function showProfile(level, isOwn) {
     const data = archetypeDetails[level];
     archetypeLevel.className = 'bg-slate-800 p-5 rounded-lg border border-slate-600 shadow-xl mt-4';
     archetypeLevel.innerHTML = `
         <div class="flex flex-col items-center">
-            <div class="text-xs text-slate-500 uppercase tracking-widest mb-2">${uiText.results.viewing_profile_label}</div>
+            <div class="text-xs ${isOwn ? 'text-blue-400' : 'text-slate-500'} uppercase tracking-widest mb-2">${isOwn ? uiText.results.your_profile_label : uiText.results.viewing_profile_label}</div>
             <img src="${data.img}" alt="" class="w-20 h-20 rounded-full border-4 border-slate-700 mb-3 object-cover">
             <span class="${data.color} text-sm font-bold tracking-widest uppercase mb-1">Level ${level}</span>
             <h3 class="text-xl font-bold mb-2 ${data.color}">${data.name}</h3>
