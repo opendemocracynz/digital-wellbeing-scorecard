@@ -689,9 +689,9 @@ function renderGauge(userScore, userLevel) {
         const data = archetypeDetails[level];
         const percent = percentFor((data.range[0] + data.range[1]) / 2);
         markersHTML += `
-            <button type="button" data-level="${level}" aria-label="${data.name}" class="absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 p-1"
+            <button type="button" data-level="${level}" aria-label="${data.name}" class="absolute top-1/2 transform -translate-y-1/2 -translate-x-1/2 w-10 h-10 p-1"
                  style="left: ${percent}%">
-                <img src="${data.img}" alt="" class="w-8 h-8 rounded-full border-2 bg-slate-800 object-cover shadow-lg transition-all">
+                <img src="${data.img}" alt="" class="w-8 h-8 max-w-none rounded-full border-2 bg-slate-800 object-cover shadow-lg transition-all">
             </button>
         `;
     }
