@@ -2,6 +2,7 @@ const CAMPAIGN_STORAGE_KEY = 'digitalWellbeingCampaign';
 const SESSION_STORAGE_KEY = 'digitalWellbeingAnalyticsSession';
 const OPT_OUT_STORAGE_KEY = 'digitalWellbeingNoTracking';
 const CONSENT_STORAGE_KEY = 'digitalWellbeingAdConsent';
+const REGION_STORAGE_KEY = 'digitalWellbeingConsentRegion';
 const LIVE_HOSTS = ['digitalwellbeingscore.app', 'www.digitalwellbeingscore.app'];
 
 // Read before anything else changes the address bar (app.js strips ?r= once it has read it).
@@ -52,7 +53,8 @@ if (measurementId && trackingAllowed) {
     window.gtag('config', measurementId, { anonymize_ip: true, page_location: pageUrl.toString() });
 }
 
-// --- Meta Pixel: only when an ID is configured, and only after the visitor agrees ---------------
+// --- Meta Pixel: only when an ID is configured. In the UK, EU/EEA and Quebec it waits for the
+// visitor to agree; elsewhere it loads by default and can be turned off with "Cookie choices". ----
 
 // Our event name -> Meta's. 'Lead' is a standard Meta event; the other two are custom.
 const PIXEL_EVENTS = {
@@ -60,6 +62,26 @@ const PIXEL_EVENTS = {
     quiz_completed: ['trackCustom', 'QuizCompleted'],
     signup_completed: ['track', 'Lead'],
 };
+
+// Events that happen while we're still finding out where the visitor is. Sent only if it turns
+// out they don't need to be asked; otherwise dropped, as nothing was agreed to at the time.
+let pendingPixelEvents = null;
+
+async function needsConsent() {
+    let cached = null;
+    try { cached = sessionStorage.getItem(REGION_STORAGE_KEY); } catch (error) { /* storage blocked */ }
+    if (cached !== null) return cached === '1';
+    try {
+        const response = await fetch('/.netlify/functions/consent-region', { cache: 'no-store' });
+        if (!response.ok) return true;
+        const { consentRequired } = await response.json();
+        const required = consentRequired !== false;
+        try { sessionStorage.setItem(REGION_STORAGE_KEY, required ? '1' : '0'); } catch (error) { /* storage blocked */ }
+        return required;
+    } catch (error) {
+        return true; // can't tell, so ask
+    }
+}
 
 function loadPixel() {
     if (window.fbq || !trackingAllowed) return;
@@ -116,7 +138,21 @@ function showConsentBanner() {
 if (pixelId && !arrivedWithToken) {
     const consent = readStorage(CONSENT_STORAGE_KEY);
     if (consent === 'yes') loadPixel();
-    else if (consent !== 'no') showConsentBanner();
+    else if (consent !== 'no') {
+        pendingPixelEvents = [];
+        needsConsent().then((required) => {
+            const waiting = pendingPixelEvents || [];
+            pendingPixelEvents = null;
+            // They may have answered through "Cookie choices" while we were asking.
+            if (readStorage(CONSENT_STORAGE_KEY) !== null) return;
+            if (required) {
+                showConsentBanner();
+                return;
+            }
+            loadPixel();
+            if (window.fbq) waiting.forEach(([method, name]) => window.fbq(method, name));
+        });
+    }
 
     // Lets a visitor change their mind later.
     const footer = document.querySelector('footer p');
@@ -175,7 +211,10 @@ export function track(name, parameters = {}, options = {}) {
     }
 
     const pixelEvent = PIXEL_EVENTS[name];
-    if (window.fbq && pixelEvent && !parameters.auto_retake) window.fbq(pixelEvent[0], pixelEvent[1]);
+    if (pixelEvent && !parameters.auto_retake) {
+        if (window.fbq) window.fbq(pixelEvent[0], pixelEvent[1]);
+        else if (pendingPixelEvents) pendingPixelEvents.push(pixelEvent);
+    }
 }
 
 export function getCampaignCta(defaultText, campaignText) {
