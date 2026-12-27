@@ -229,3 +229,15 @@ export function getCampaignHeadline(defaultText, headlines = {}) {
     const key = Object.keys(headlines).find((k) => name === k || name.startsWith(`${k}-`) || name.startsWith(`${k}_`));
     return key ? headlines[key] : defaultText;
 }
+
+// The opening screen for a specific ad: matched on utm_campaign and utm_content together. Like the
+// headline above, only the current address counts, so an earlier visit can't pick the wording.
+// Returns null for anything else, which leaves the usual opening in place.
+export function getAdOpening(openings = {}) {
+    const name = (initialParams.get('utm_campaign') || '').toLowerCase();
+    const content = (initialParams.get('utm_content') || '').toLowerCase();
+    // Own keys only: the values come from the address, so "constructor" and the like must not match.
+    const opening = Object.hasOwn(openings, name) ? openings[name] : null;
+    if (!opening || !Object.hasOwn(opening.headlines, content)) return null;
+    return { headline: opening.headlines[content], subtitle: opening.subtitle };
+}

@@ -1,6 +1,6 @@
 import quizData from './quiz_data.js';
 import uiText from './ui_text.js';
-import { getCampaignCta, getCampaignHeadline, track } from './analytics.js';
+import { getAdOpening, getCampaignCta, getCampaignHeadline, track } from './analytics.js';
 
 const archetypeDetails = uiText.archetypes;
 
@@ -209,7 +209,10 @@ function createSplashScreen() {
     const hasResult = hasSavedData && Boolean(quizState.completed || quizState.researchId)
         && quizState.answers.some((score) => score !== 0);
 
-    const headline = getCampaignHeadline(uiText.splash.headline, uiText.splash.campaign_headlines);
+    const { headline, subtitle } = getAdOpening(uiText.splash.ad_openings) || {
+        headline: getCampaignHeadline(uiText.splash.headline, uiText.splash.campaign_headlines),
+        subtitle: uiText.splash.subtitle,
+    };
     const startLabel = hasResult ? uiText.splash.see_result_button
         : hasSavedData ? uiText.splash.resume_button
             : retakeContext ? uiText.splash.retake_button : uiText.splash.assessment_button;
@@ -225,7 +228,7 @@ function createSplashScreen() {
                 <img src="/images/dws-welcome.png" class="welcome-image object-contain" alt="">
             </div>
             <h1 id="splash-headline" class="${headline.length > 50 ? 'text-2xl' : 'text-3xl'} font-bold mb-3 text-white tracking-tight">${headline}</h1>
-            <p class="text-slate-300 mb-6 text-lg">${uiText.splash.subtitle}</p>
+            <p id="splash-subtitle" class="text-slate-300 mb-6 text-lg">${subtitle}</p>
             ${retakeBannerHtml()}
 
             <div id="splash-screen-actions" class="w-full">

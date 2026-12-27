@@ -5,6 +5,16 @@ const uiText = {
         "campaign_headlines": {
             "ban": "Is social media your main concern for your digital wellbeing? Take the test and find out."
         },
+        "ad_openings": {
+            "round-1": {
+                "subtitle": "15 questions, 3 minutes, free. Get your score and one area to work on.",
+                "headlines": {
+                    "curiosity": "How healthy is your digital life?",
+                    "habit": "Is your phone beside you when you sleep?",
+                    "outcome": "Which habits are dragging you down?"
+                }
+            }
+        },
         "subtitle": "A free 3-minute scorecard: 15 questions.",
         "brand": "Digital Wellbeing Score",
         "see_result_button": "See my result",
