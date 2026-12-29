@@ -34,6 +34,12 @@
   to = "/how-it-works.html"
   status = 200
 
+# Short link for the Instagram bio.
+[[redirects]]
+  from = "/ig"
+  to = "/?utm_source=instagram&utm_medium=bio&utm_campaign=organic"
+  status = 302
+
 # Short links for Facebook posts; 302 so the UTM tags reach the browser and targets can change.
 [[redirects]]
   from = "/fb1"
