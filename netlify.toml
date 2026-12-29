@@ -40,6 +40,12 @@
   to = "/?utm_source=instagram&utm_medium=bio&utm_campaign=organic"
   status = 302
 
+# Short link for the Facebook page itself (posts use /fb1-/fb10).
+[[redirects]]
+  from = "/fb"
+  to = "/?utm_source=facebook&utm_medium=social&utm_campaign=organic"
+  status = 302
+
 # Short links for Facebook posts; 302 so the UTM tags reach the browser and targets can change.
 [[redirects]]
   from = "/fb1"
